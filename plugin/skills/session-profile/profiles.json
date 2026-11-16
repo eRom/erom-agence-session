@@ -74,6 +74,9 @@
       "typescript-lsp@claude-plugins-official",
       "vtsls@claude-code-lsps",
       "yaml-language-server@claude-code-lsps"
+    ],
+    "aws": [
+      "aws-core@claude-plugins-official"
     ]
   },
   "lspDetect": [

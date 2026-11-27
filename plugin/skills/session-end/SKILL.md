@@ -46,7 +46,9 @@ Ne bloque pas la session sur ce point, ne le corrige pas de ta propre initiative
 
 ## Dernière étape : commit & push chirurgical de `_memory_`
 
-Ne s'exécute que si des fichiers ont réellement été écrits (voir No-op). Rien écrit = rien à commiter, on saute cette étape.
+Ne s'exécute que si des fichiers ont réellement été écrits (voir No-op) **et** si git n'ignore pas `_memory_/`. Rien écrit = rien à commiter, on saute cette étape.
+
+Ignoré ne veut pas seulement dire `.gitignore` : `.git/info/exclude` (local, invisible dans le repo) et `core.excludesFile` comptent aussi. Seul `git check-ignore` (étape 2) les voit tous, jamais un grep de `.gitignore`. Ignoré = les fichiers restent écrits sur disque, rien n'est commité, et **jamais `git add -f`**, même quand git le suggère (`hint: Use -f if you really want to add them`) : l'exclusion est voulue. (Fork `~/dev/orca`, 26/11/2026 : `_memory_/` exclu via `.git/info/exclude` pour ne pas polluer l'upstream ; même refus de `git add` avec ce hint les 20 et 21/11 dans `orca-plugins/agent-skills`.)
 
 **Chirurgical** signifie : seuls les fichiers `_memory_/` que TU viens d'écrire partent dans le commit. Romain mène des sessions parallèles sur le même repo : tout autre fichier modifié ou déjà stagé ne t'appartient pas et ne doit jamais entrer dans ce commit.
 
@@ -56,10 +58,10 @@ Ne s'exécute que si des fichiers ont réellement été écrits (voir No-op). Ri
    ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || echo "pas un repo git"
    ```
 
-2. Fichiers ignorés : si `_memory_/` est gitignoré, ne rien commiter et le signaler.
+2. Fichiers ignorés : si la commande affiche `_memory_ ignoré`, s'arrêter là (voir la condition d'entrée ci-dessus) et le signaler.
 
    ```bash
-   cd "$ROOT" && git check-ignore -q _memory_/architecture.md && echo "_memory_ gitignoré"
+   cd "$ROOT" && git check-ignore -q _memory_/architecture.md && echo "_memory_ ignoré"
    ```
 
 3. Stage puis commit sur pathspec explicite. La liste `<fichiers>` est exactement celle des fichiers mis à jour, jamais `git add .`, jamais `-A`, jamais `git add _memory_/` en bloc.
@@ -95,6 +97,6 @@ Commit <sha court> poussé sur <branche>
 
 La première ligne n'apparaît que si le contrôle des trouvailles ouvertes en a trouvé une, et elle passe toujours en premier : c'est la seule information de cet output que la session suivante ne retrouvera pas dans `_memory_`. Une par problème s'il y en a plusieurs.
 
-Adapter la dernière ligne à ce qui s'est réellement passé : `Commit <sha court> local, pas d'upstream`, `Push refusé : <raison>, commit <sha court> local`, `_memory_ gitignoré, rien commité`, ou `Hors repo git, rien commité`. Ne jamais annoncer un push non vérifié.
+Adapter la dernière ligne à ce qui s'est réellement passé : `Commit <sha court> local, pas d'upstream`, `Push refusé : <raison>, commit <sha court> local`, `_memory_ ignoré par git, rien commité (fichiers écrits localement)`, ou `Hors repo git, rien commité`. Ne jamais annoncer un push non vérifié.
 
 Si la session n'a rien appris de nouveau : ne rien écrire, ne rien commiter, et répondre `Rien de neuf à cartographier.` — précédé de la ligne `Reste ouvert :` si le contrôle en a trouvé une. Une session sans apprentissage peut très bien se fermer sur un bug signalé.

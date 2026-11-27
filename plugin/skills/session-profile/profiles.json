@@ -32,7 +32,8 @@
       "drawio@drawio",
       "erom-devil@erom-marketplace",
       "feature-dev@claude-plugins-official",
-      "dev-browser@dev-browser-marketplace"
+      "dev-browser@dev-browser-marketplace",
+      "modern-web-guidance@googlechrome"
     ],
     "document": [
       "document-skills@anthropic-agent-skills",

@@ -55,14 +55,18 @@ Ignoré ne veut pas seulement dire `.gitignore` : `.git/info/exclude` (local, in
 1. Racine du repo, en absolu. Sans repo git, s'arrêter là et le dire.
 
    ```bash
-   ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || echo "pas un repo git"
+   git rev-parse --show-toplevel 2>/dev/null || echo "pas un repo git"
    ```
 
-2. Fichiers ignorés : si la commande affiche `_memory_ ignoré`, s'arrêter là (voir la condition d'entrée ci-dessus) et le signaler.
+   Le chemin affiché est `<ROOT>` : recopie-le en toutes lettres dans les commandes suivantes. Une variable shell posée ici ne survit pas à l'appel suivant, et `cd ""` ne bronche pas : la commande tournerait alors en silence dans le répertoire courant. (28/11/2026 : `$ROOT` vide dès l'appel suivant ; sur 21 fins de session réelles, aucune n'a réutilisé `$ROOT`.)
+
+2. Fichiers ignorés : tester la même liste `<fichiers>` qu'à l'étape 3 (non quotée, voir plus bas). Seule la sortie `_memory_ suivi` autorise l'étape 3. `_memory_ ignoré` : s'arrêter là (voir la condition d'entrée ci-dessus) et le signaler. `contrôle en erreur` : s'arrêter aussi, et rapporter la sortie brute de `git -C "<ROOT>" check-ignore -- <fichiers>`.
 
    ```bash
-   cd "$ROOT" && git check-ignore -q _memory_/architecture.md && echo "_memory_ ignoré"
+   git -C "<ROOT>" check-ignore -- <fichiers> >/dev/null 2>&1; case $? in 0) echo "_memory_ ignoré" ;; 1) echo "_memory_ suivi" ;; *) echo "contrôle en erreur" ;; esac
    ```
+
+   `git check-ignore` sort en 0 si un chemin est ignoré, 1 si aucun, 128 sur erreur fatale, et refuse `-q` dès qu'il reçoit plus d'un chemin. (28/11/2026 : la forme `if … then ignoré else suivi` affichait `_memory_ suivi` sur un 128, reproduit avec un chemin hors du repo.)
 
 3. Stage puis commit sur pathspec explicite. La liste `<fichiers>` est exactement celle des fichiers mis à jour, jamais `git add .`, jamais `-A`, jamais `git add _memory_/` en bloc.
 
@@ -74,7 +78,7 @@ Ignoré ne veut pas seulement dire `.gitignore` : `.git/info/exclude` (local, in
    `erom-tools-gmail-cli` et `erom-poc-typesage-ai`, alors que les fichiers existaient.)
 
    ```bash
-   cd "$ROOT" && git add -- <fichiers> && git commit -m "chore(memory): cartographie de session <YYYY-MM-DD>" -- <fichiers>
+   cd "<ROOT>" && git add -- <fichiers> && git commit -m "chore(memory): cartographie de session <YYYY-MM-DD>" -- <fichiers>
    ```
 
    Le `-- <fichiers>` sur le `commit` est ce qui rend le geste chirurgical : il ignore tout ce qui traîne dans l'index en dehors de ces chemins.
@@ -82,7 +86,7 @@ Ignoré ne veut pas seulement dire `.gitignore` : `.git/info/exclude` (local, in
 4. Push seulement si la branche a un upstream. Sans upstream, laisser le commit local et le dire — ne jamais créer de remote ni deviner une branche cible.
 
    ```bash
-   cd "$ROOT" && git rev-parse --abbrev-ref --symbolic-full-name @{u} >/dev/null 2>&1 && git push
+   cd "<ROOT>" && if git rev-parse --abbrev-ref --symbolic-full-name @{u} >/dev/null 2>&1; then git push; else echo "pas d'upstream"; fi
    ```
 
 5. Push refusé (divergence, remote en avance) : **jamais** de `--force`, jamais de `pull --rebase` automatique. Laisser le commit local, rapporter la sortie brute de git et rendre la main.
